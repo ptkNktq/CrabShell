@@ -2,6 +2,8 @@ package feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,17 +22,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import core.auth.AuthStateHolder
 import core.ui.components.AppButton
 import core.ui.components.LoadableCardContent
 import model.User
+import model.UserRole
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun UserManagementScreen(modifier: Modifier = Modifier) {
     val vm: UserNameViewModel = koinViewModel()
+    val authStateHolder = koinInject<AuthStateHolder>()
     UserManagementContent(
         state = vm.uiState,
+        currentUid = authStateHolder.currentUser?.uid,
         onUpdateDisplayName = vm::onUpdateDisplayName,
+        onUpdateRole = vm::onUpdateRole,
         onRetry = vm::loadUsers,
         modifier = modifier,
     )
@@ -38,7 +47,9 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
 @Composable
 internal fun UserManagementContent(
     state: UserNameUiState,
+    currentUid: String?,
     onUpdateDisplayName: (String, String) -> Unit,
+    onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -49,7 +60,11 @@ internal fun UserManagementContent(
         users = state.users,
         usersSaving = state.isSaving,
         usersMessage = state.message,
+        currentUid = currentUid,
+        roleSavingUid = state.roleSavingUid,
+        roleMessage = state.roleMessage,
         onUpdateDisplayName = onUpdateDisplayName,
+        onUpdateRole = onUpdateRole,
         onRetry = onRetry,
         modifier = modifier,
     )
@@ -63,7 +78,11 @@ private fun UserNameManagementCard(
     users: List<User>,
     usersSaving: Boolean,
     usersMessage: String?,
+    currentUid: String?,
+    roleSavingUid: String?,
+    roleMessage: String?,
     onUpdateDisplayName: (String, String) -> Unit,
+    onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -86,16 +105,28 @@ private fun UserNameManagementCard(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 for (user in users) {
-                    OutlinedTextField(
-                        value = editedNames[user.uid] ?: "",
-                        onValueChange = { value ->
-                            editedNames = editedNames.toMutableMap().apply { put(user.uid, value) }
-                        },
-                        label = { Text(user.uid) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        enabled = !usersSaving,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedTextField(
+                            value = editedNames[user.uid] ?: "",
+                            onValueChange = { value ->
+                                editedNames = editedNames.toMutableMap().apply { put(user.uid, value) }
+                            },
+                            label = { Text(user.uid) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            enabled = !usersSaving,
+                        )
+                        UserRoleSelector(
+                            role = user.role,
+                            isSelf = user.uid == currentUid,
+                            enabled = roleSavingUid == null,
+                            onSelect = { role -> onUpdateRole(user.uid, role) },
+                        )
+                    }
+                }
+
+                if (roleMessage != null) {
+                    Text(text = roleMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
 
                 if (usersMessage != null) {
@@ -124,6 +155,45 @@ private fun UserNameManagementCard(
                     }
                 }
             }
+        }
+    }
+}
+
+private val UserRole.label: String
+    get() =
+        when (this) {
+            UserRole.ADMIN -> "管理者"
+            UserRole.GENERAL -> "一般"
+            UserRole.BOT -> "bot"
+        }
+
+/** ユーザーの種類の切り替え。押した時点で保存する。自分自身の種類は変更できない */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UserRoleSelector(
+    role: UserRole,
+    isSelf: Boolean,
+    enabled: Boolean,
+    onSelect: (UserRole) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (option in UserRole.entries) {
+                val selected = option == role
+                FilterChip(
+                    selected = selected,
+                    onClick = { if (!selected) onSelect(option) },
+                    label = { Text(option.label) },
+                    enabled = enabled && !isSelf,
+                )
+            }
+        }
+        if (isSelf) {
+            Text(
+                text = "自分自身の種類は変更できません",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

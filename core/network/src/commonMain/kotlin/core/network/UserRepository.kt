@@ -5,7 +5,9 @@ import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import model.UpdateDisplayNameRequest
+import model.UpdateUserRoleRequest
 import model.User
+import model.UserRole
 
 interface UserRepository {
     suspend fun getUsers(): List<User>
@@ -13,6 +15,12 @@ interface UserRepository {
     suspend fun updateDisplayName(
         uid: String,
         displayName: String,
+    ): User
+
+    /** ユーザーの種類を変更する（admin のみ。自分自身は変更できない） */
+    suspend fun updateRole(
+        uid: String,
+        role: UserRole,
     ): User
 }
 
@@ -29,5 +37,15 @@ class UserRepositoryImpl(
             .put("/api/users/$uid/name") {
                 contentType(ContentType.Application.Json)
                 setBody(UpdateDisplayNameRequest(displayName))
+            }.body()
+
+    override suspend fun updateRole(
+        uid: String,
+        role: UserRole,
+    ): User =
+        client
+            .put("/api/users/$uid/role") {
+                contentType(ContentType.Application.Json)
+                setBody(UpdateUserRoleRequest(role))
             }.body()
 }

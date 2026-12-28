@@ -2,6 +2,7 @@ package feature.settings
 
 import core.network.UserRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import model.User
+import model.UserRole
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -121,5 +123,66 @@ class UserNameViewModelTest {
 
             advanceUntilIdle()
             assertFalse(viewModel.uiState.isSaving)
+        }
+
+    @Test
+    fun `update role success updates list and clears saving uid`() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            val updatedUser = testUsers[1].copy(role = UserRole.BOT)
+            coEvery { userRepository.updateRole("u2", UserRole.BOT) } returns updatedUser
+
+            viewModel.onUpdateRole("u2", UserRole.BOT)
+            assertEquals("u2", viewModel.uiState.roleSavingUid)
+
+            advanceUntilIdle()
+            assertNull(viewModel.uiState.roleSavingUid)
+            assertEquals("種類を変更しました", viewModel.uiState.roleMessage)
+            assertEquals(
+                UserRole.BOT,
+                viewModel.uiState.users
+                    .first { it.uid == "u2" }
+                    .role,
+            )
+            assertEquals(
+                UserRole.GENERAL,
+                viewModel.uiState.users
+                    .first { it.uid == "u1" }
+                    .role,
+            )
+        }
+
+    @Test
+    fun `update role failure shows error and keeps list`() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            coEvery { userRepository.updateRole("u2", UserRole.ADMIN) } throws RuntimeException("role error")
+
+            viewModel.onUpdateRole("u2", UserRole.ADMIN)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.roleSavingUid)
+            assertEquals("種類の変更に失敗しました: role error", viewModel.uiState.roleMessage)
+            assertEquals(testUsers, viewModel.uiState.users)
+        }
+
+    @Test
+    fun `update role is ignored while another role update is saving`() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            coEvery { userRepository.updateRole(any(), any()) } returns testUsers[1].copy(role = UserRole.BOT)
+
+            viewModel.onUpdateRole("u2", UserRole.BOT)
+            viewModel.onUpdateRole("u1", UserRole.ADMIN)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { userRepository.updateRole(any(), any()) }
+            coVerify(exactly = 0) { userRepository.updateRole("u1", any()) }
         }
 }

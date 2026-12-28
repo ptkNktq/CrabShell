@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import core.network.UserRepository
 import kotlinx.coroutines.launch
 import model.User
+import model.UserRole
 
 data class UserNameUiState(
     val users: List<User> = emptyList(),
@@ -16,6 +17,9 @@ data class UserNameUiState(
     val loadErrorMessage: String? = null,
     val isSaving: Boolean = false,
     val message: String? = null,
+    /** 種類を保存中のユーザーの uid（保存中でなければ null） */
+    val roleSavingUid: String? = null,
+    val roleMessage: String? = null,
 )
 
 class UserNameViewModel(
@@ -59,6 +63,28 @@ class UserNameViewModel(
                         isSaving = false,
                         message = "保存に失敗しました: ${e.message}",
                     )
+            }
+        }
+    }
+
+    fun onUpdateRole(
+        uid: String,
+        role: UserRole,
+    ) {
+        if (uiState.roleSavingUid != null) return
+        uiState = uiState.copy(roleSavingUid = uid, roleMessage = null)
+        viewModelScope.launch {
+            try {
+                val updated = userRepository.updateRole(uid, role)
+                uiState =
+                    uiState.copy(
+                        users = uiState.users.map { if (it.uid == uid) updated else it },
+                        roleMessage = "種類を変更しました",
+                    )
+            } catch (e: Exception) {
+                uiState = uiState.copy(roleMessage = "種類の変更に失敗しました: ${e.message}")
+            } finally {
+                uiState = uiState.copy(roleSavingUid = null)
             }
         }
     }
