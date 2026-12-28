@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseToken
 import com.google.firebase.auth.UserRecord
 import model.User
+import model.UserRole
 import org.slf4j.LoggerFactory
 
 /** Firebase Admin SDK による [FirebaseAuthRepository] の実装 */
@@ -49,6 +50,15 @@ class FirebaseAdminAuthRepository(
         displayName: String,
     ): User = firebaseAuth.updateUser(UserRecord.UpdateRequest(uid).setDisplayName(displayName)).toUser()
 
+    override fun updateRole(
+        uid: String,
+        role: UserRole,
+    ): User {
+        val current = firebaseAuth.getUser(uid).customClaims
+        firebaseAuth.setCustomUserClaims(uid, claimsWithRole(current, role))
+        return firebaseAuth.getUser(uid).toUser()
+    }
+
     override fun createCustomToken(uid: String): String? =
         try {
             firebaseAuth.createCustomToken(uid)
@@ -62,6 +72,7 @@ class FirebaseAdminAuthRepository(
             uid = uid,
             email = email ?: "",
             displayName = displayName,
-            isAdmin = customClaims["admin"] == true,
+            isAdmin = customClaims[ADMIN_CLAIM] == true,
+            role = userRoleOf(customClaims),
         )
 }

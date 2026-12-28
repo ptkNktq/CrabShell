@@ -2,6 +2,7 @@ package server.auth
 
 import com.google.firebase.auth.FirebaseToken
 import model.User
+import model.UserRole
 
 /** Firebase Auth 上のユーザーアカウントの状態 */
 enum class FirebaseUserStatus {
@@ -40,6 +41,15 @@ interface FirebaseAuthRepository {
     fun updateDisplayName(
         uid: String,
         displayName: String,
+    ): User
+
+    /**
+     * ユーザーの種類（custom claims の admin / bot）を更新し、更新後のユーザーを返す。
+     * 種類に関係しない claim は残す。更新に失敗した場合は例外を投げる。
+     */
+    fun updateRole(
+        uid: String,
+        role: UserRole,
     ): User
 
     /** カスタムトークンを発行する。発行できない場合は null を返す。 */

@@ -18,7 +18,7 @@ data class FirebasePrincipal(
     val email: String? get() = firebaseToken.email
     val name: String? get() = firebaseToken.name
     val claims: Map<String, Any> get() = firebaseToken.claims
-    val isAdmin: Boolean get() = claims["admin"] == true
+    val isAdmin: Boolean get() = claims[ADMIN_CLAIM] == true
 }
 
 /** Ktor Authentication プラグインを設定（Bearer トークンで Firebase ID Token を検証） */
