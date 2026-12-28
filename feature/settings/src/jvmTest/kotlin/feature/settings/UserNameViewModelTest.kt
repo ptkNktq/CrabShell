@@ -185,4 +185,26 @@ class UserNameViewModelTest {
             coVerify(exactly = 1) { userRepository.updateRole(any(), any()) }
             coVerify(exactly = 0) { userRepository.updateRole("u1", any()) }
         }
+
+    @Test
+    fun `role update and display name update do not run at the same time`() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            coEvery { userRepository.updateRole(any(), any()) } returns testUsers[1].copy(role = UserRole.BOT)
+            coEvery { userRepository.updateDisplayName(any(), any()) } returns testUsers[0].copy(displayName = "New")
+
+            // 種類の保存中は表示名の保存を受け付けない
+            viewModel.onUpdateRole("u2", UserRole.BOT)
+            viewModel.onUpdateDisplayName("u1", "New")
+            advanceUntilIdle()
+            coVerify(exactly = 0) { userRepository.updateDisplayName(any(), any()) }
+
+            // 表示名の保存中は種類の保存を受け付けない
+            viewModel.onUpdateDisplayName("u1", "New")
+            viewModel.onUpdateRole("u1", UserRole.ADMIN)
+            advanceUntilIdle()
+            coVerify(exactly = 0) { userRepository.updateRole("u1", any()) }
+        }
 }

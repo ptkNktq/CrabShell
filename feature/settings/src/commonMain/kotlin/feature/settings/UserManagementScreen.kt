@@ -86,7 +86,10 @@ private fun UserNameManagementCard(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var editedNames by remember(users) {
+    // 表示名が変わったときだけ作り直す。種類の変更で users が置き換わっても、保存前の入力を消さない
+    // 表示名と種類の保存を同時に走らせない（どちらも User 全体を返すため、遅れて届いた方が他方の変更を上書きしうる）
+    val anySaving = usersSaving || roleSavingUid != null
+    var editedNames by remember(users.map { it.uid to it.displayName }) {
         mutableStateOf(users.associate { it.uid to (it.displayName ?: "") })
     }
 
@@ -114,12 +117,12 @@ private fun UserNameManagementCard(
                             label = { Text(user.uid) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            enabled = !usersSaving,
+                            enabled = !anySaving,
                         )
                         UserRoleSelector(
                             role = user.role,
                             isSelf = user.uid == currentUid,
-                            enabled = roleSavingUid == null,
+                            enabled = !anySaving,
                             onSelect = { role -> onUpdateRole(user.uid, role) },
                         )
                     }
@@ -142,7 +145,7 @@ private fun UserNameManagementCard(
                         }
                     },
                     modifier = Modifier.height(48.dp),
-                    enabled = !usersSaving,
+                    enabled = !anySaving,
                 ) {
                     if (usersSaving) {
                         CircularProgressIndicator(

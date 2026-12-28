@@ -47,6 +47,8 @@ class UserNameViewModel(
         uid: String,
         displayName: String,
     ) {
+        // 種類の保存中は受け付けない（どちらも User 全体を返すため、遅れて届いた方が他方の変更を上書きしうる）
+        if (uiState.roleSavingUid != null) return
         uiState = uiState.copy(isSaving = true, message = null)
         viewModelScope.launch {
             try {
@@ -71,7 +73,7 @@ class UserNameViewModel(
         uid: String,
         role: UserRole,
     ) {
-        if (uiState.roleSavingUid != null) return
+        if (uiState.roleSavingUid != null || uiState.isSaving) return
         uiState = uiState.copy(roleSavingUid = uid, roleMessage = null)
         viewModelScope.launch {
             try {
