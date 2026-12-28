@@ -111,6 +111,8 @@ build-logic/         → Gradle included build (Convention Plugin)
 
 shared/              → Kotlin Multiplatform library
                        Contains serializable data models (DashboardItem, User, Status)
+                       User.role（UserRole: ADMIN / GENERAL / BOT）は custom claims の admin / bot から決める（server/auth/UserRoleClaims.kt）。
+                         bot は API 経由の自動化用で、画面はダッシュボードだけ（Screen.isAccessible）、画面のユーザー一覧（支払いのユーザー切り替え・支払い分担）には出さない
 
 server/              → Ktor server (Netty, JVM)
                        Depends on :shared

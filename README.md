@@ -361,9 +361,21 @@ Firebase Authentication でユーザーを管理する。アプリ内にユー�
 1. [Firebase コンソール](https://console.firebase.google.com/) → Authentication → Users
 2. 「ユーザーを追加」でメールアドレスとパスワードを設定
 
-### admin 権限の付与
+### ユーザーの種類
 
-一部の機能（支出管理、レポート閲覧等）は admin カスタムクレームを持つユーザーのみアクセスできる。Firebase コンソールの GUI ではカスタムクレームを設定できないため、Node.js スクリプトで付与する。
+ユーザーには次の 3 種類がある。種類は Firebase のカスタムクレームに保存する。
+
+| 種類 | カスタムクレーム | できること |
+|------|------------------|------------|
+| 管理者 | `{ admin: true }` | すべての画面を使える（支出管理・過払い額・設定のユーザー管理など、管理者用メニューを含む） |
+| 一般 | なし | 管理者用メニュー以外の画面を使える |
+| bot | `{ bot: true }` | API 経由の自動化用。画面はダッシュボードだけを使える。支払い画面のユーザー切り替えや、お金の管理の支払い分担など、画面のユーザー一覧には出ない |
+
+種類は、管理者が設定画面の「ユーザー管理」から変更できる。管理者がいなくならないよう、自分自身の種類は変更できない。変更は、そのユーザーの ID トークンが更新されたとき（タブに戻ったとき、または再ログインしたとき）に反映される。
+
+#### 最初の管理者の付与
+
+管理者がまだいない場合は、Firebase コンソールの GUI ではカスタムクレームを設定できないため、Node.js スクリプトで付与する。
 
 ```bash
 # プロジェクトルートで実行
@@ -384,22 +396,7 @@ node -e "
 "
 ```
 
-権限を解除する場合は `{ admin: true }` を `{}` に変更する。
-
-```bash
-GOOGLE_APPLICATION_CREDENTIALS=firebase-service-account.json \
-node -e "
-  const { initializeApp, applicationDefault } = require('firebase-admin/app');
-  const { getAuth } = require('firebase-admin/auth');
-  initializeApp({ credential: applicationDefault() });
-  getAuth().getUserByEmail('user@example.com')
-    .then(u => getAuth().setCustomUserClaims(u.uid, {}))
-    .then(() => { console.log('Done'); process.exit(); })
-    .catch(console.error);
-"
-```
-
-変更後、ユーザーが一度ログアウト→再ログインするとクレームが反映される。
+付与後、そのユーザーが一度ログアウト→再ログインするとクレームが反映される。
 
 ### ログインフロー
 
