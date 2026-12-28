@@ -17,7 +17,7 @@ interface UserRepository {
         displayName: String,
     ): User
 
-    /** ユーザーの種類を変更する（admin のみ。自分自身は変更できない） */
+    /** ユーザーの種類を一般 / bot に切り替える（admin のみ）。管理者の付与・解除はできない（サーバーが 400 を返す） */
     suspend fun updateRole(
         uid: String,
         role: UserRole,
