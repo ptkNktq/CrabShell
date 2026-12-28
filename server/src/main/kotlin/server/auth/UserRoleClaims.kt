@@ -1,6 +1,7 @@
 package server.auth
 
 import model.UserRole
+import model.userRoleFromClaims
 
 /** 管理者を表す custom claim のキー */
 const val ADMIN_CLAIM = "admin"
@@ -10,7 +11,7 @@ const val BOT_CLAIM = "bot"
 
 /** custom claims からユーザーの種類を決める */
 fun userRoleOf(claims: Map<String, Any?>): UserRole =
-    UserRole.fromClaims(
+    userRoleFromClaims(
         admin = claims[ADMIN_CLAIM] == true,
         bot = claims[BOT_CLAIM] == true,
     )

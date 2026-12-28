@@ -35,10 +35,10 @@ class UserTest {
 
     @Test
     fun userRoleFromClaims() {
-        assertEquals(UserRole.ADMIN, UserRole.fromClaims(admin = true, bot = false))
-        assertEquals(UserRole.ADMIN, UserRole.fromClaims(admin = true, bot = true))
-        assertEquals(UserRole.BOT, UserRole.fromClaims(admin = false, bot = true))
-        assertEquals(UserRole.GENERAL, UserRole.fromClaims(admin = false, bot = false))
+        assertEquals(UserRole.ADMIN, userRoleFromClaims(admin = true, bot = false))
+        assertEquals(UserRole.ADMIN, userRoleFromClaims(admin = true, bot = true))
+        assertEquals(UserRole.BOT, userRoleFromClaims(admin = false, bot = true))
+        assertEquals(UserRole.GENERAL, userRoleFromClaims(admin = false, bot = false))
     }
 
     @Test

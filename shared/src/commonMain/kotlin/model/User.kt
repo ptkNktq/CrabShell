@@ -15,21 +15,22 @@ enum class UserRole {
 
     /** API 経由の自動化用。画面のユーザー一覧（支払い分担など）には出さない */
     BOT,
-    ;
-
-    companion object {
-        /** custom claims の値から種類を決める。両方立っている場合は管理者とする */
-        fun fromClaims(
-            admin: Boolean,
-            bot: Boolean,
-        ): UserRole =
-            when {
-                admin -> ADMIN
-                bot -> BOT
-                else -> GENERAL
-            }
-    }
 }
+
+/**
+ * custom claims の値から種類を決める。両方立っている場合は管理者とする。
+ * （@Serializable な enum の companion object は wasmJs で kotlinx-serialization の型を継承するため、
+ * serialization に依存しないモジュールからも呼べるようトップレベル関数にしている）
+ */
+fun userRoleFromClaims(
+    admin: Boolean,
+    bot: Boolean,
+): UserRole =
+    when {
+        admin -> UserRole.ADMIN
+        bot -> UserRole.BOT
+        else -> UserRole.GENERAL
+    }
 
 @Serializable
 data class User(
