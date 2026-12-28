@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 import model.User
 import model.UserRole
 
-data class UserNameUiState(
+data class UserManagementUiState(
     val users: List<User> = emptyList(),
     val isLoading: Boolean = true,
     val loadError: Boolean = false,
@@ -23,10 +23,10 @@ data class UserNameUiState(
     val roleMessage: String? = null,
 )
 
-class UserNameViewModel(
+class UserManagementViewModel(
     private val userRepository: UserRepository,
 ) : ViewModel() {
-    var uiState by mutableStateOf(UserNameUiState())
+    var uiState by mutableStateOf(UserManagementUiState())
         private set
 
     init {

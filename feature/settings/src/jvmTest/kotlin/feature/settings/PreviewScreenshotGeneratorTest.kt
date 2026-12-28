@@ -69,7 +69,7 @@ class PreviewScreenshotGeneratorTest {
             SettingsCategory.UserManagement ->
                 UserManagementContent(
                     state =
-                        UserNameUiState(
+                        UserManagementUiState(
                             users =
                                 listOf(
                                     User(

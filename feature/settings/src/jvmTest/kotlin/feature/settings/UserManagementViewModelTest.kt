@@ -23,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class UserNameViewModelTest {
+class UserManagementViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var userRepository: UserRepository
 
@@ -44,9 +44,9 @@ class UserNameViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): UserNameViewModel {
+    private fun createViewModel(): UserManagementViewModel {
         coEvery { userRepository.getUsers() } returns testUsers
-        return UserNameViewModel(userRepository)
+        return UserManagementViewModel(userRepository)
     }
 
     @Test
@@ -62,7 +62,7 @@ class UserNameViewModelTest {
     fun `init load failure keeps empty list`() =
         runTest {
             coEvery { userRepository.getUsers() } throws RuntimeException("error")
-            val viewModel = UserNameViewModel(userRepository)
+            val viewModel = UserManagementViewModel(userRepository)
             advanceUntilIdle()
 
             assertEquals(emptyList(), viewModel.uiState.users)

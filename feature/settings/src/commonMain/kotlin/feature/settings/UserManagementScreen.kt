@@ -30,7 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun UserManagementScreen(modifier: Modifier = Modifier) {
-    val vm: UserNameViewModel = koinViewModel()
+    val vm: UserManagementViewModel = koinViewModel()
     UserManagementContent(
         state = vm.uiState,
         onSaveDisplayNames = vm::onSaveDisplayNames,
@@ -42,7 +42,7 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun UserManagementContent(
-    state: UserNameUiState,
+    state: UserManagementUiState,
     onSaveDisplayNames: (Map<String, String>) -> Unit,
     onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
