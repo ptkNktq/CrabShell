@@ -34,6 +34,9 @@ interface FirebaseAuthRepository {
     /** uid から displayName を取得する。未設定（null / 空文字）や取得失敗時は null を返す。 */
     fun getDisplayName(uid: String): String?
 
+    /** uid のユーザーを取得する。存在しない場合は null を返し、それ以外の失敗は例外を投げる。 */
+    fun findUser(uid: String): User?
+
     /** 全ユーザーを取得する。取得に失敗した場合は例外を投げる。 */
     fun listUsers(): List<User>
 
@@ -46,6 +49,7 @@ interface FirebaseAuthRepository {
     /**
      * ユーザーの種類（custom claims の admin / bot）を更新し、更新後のユーザーを返す。
      * 種類に関係しない claim は残す。更新に失敗した場合は例外を投げる。
+     * 変更してよいかの判定（管理者の付与・解除の禁止）は呼び出し側で行う（roleChangeRejection）。
      */
     fun updateRole(
         uid: String,

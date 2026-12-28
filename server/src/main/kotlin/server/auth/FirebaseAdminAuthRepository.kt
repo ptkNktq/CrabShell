@@ -42,6 +42,13 @@ class FirebaseAdminAuthRepository(
             null
         }
 
+    override fun findUser(uid: String): User? =
+        try {
+            firebaseAuth.getUser(uid).toUser()
+        } catch (e: FirebaseAuthException) {
+            if (e.authErrorCode == AuthErrorCode.USER_NOT_FOUND) null else throw e
+        }
+
     // ページ送りは SDK の iterateAll() に任せる
     override fun listUsers(): List<User> = firebaseAuth.listUsers(null).iterateAll().map { it.toUser() }
 

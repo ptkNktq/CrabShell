@@ -59,7 +59,9 @@ fun Route.userRoutes() {
         put("/users/{uid}/role", {
             tags = listOf("user")
             summary = "ユーザーの種類更新（admin）"
-            description = "管理者 / 一般 / bot を custom claims に反映する。自分自身の種類は変更できない。"
+            description =
+                "一般 / bot を custom claims に反映する。管理者の付与・解除はできない（スクリプトでだけ行う）。" +
+                "操作する人は管理者なので、自分自身の種類も変更できない。"
             request {
                 pathParameter<String>("uid") { description = "ユーザー UID" }
                 body<UpdateUserRoleRequest>()
@@ -68,17 +70,23 @@ fun Route.userRoutes() {
                 code(HttpStatusCode.OK) {
                     body<User>()
                 }
-                code(HttpStatusCode.BadRequest) { description = "自分自身の種類を変更しようとした" }
+                code(HttpStatusCode.BadRequest) { description = "管理者に変更しようとした、または管理者の種類を変更しようとした" }
+                code(HttpStatusCode.NotFound) { description = "ユーザーが存在しない" }
             }
         }) {
             val uid = call.parameters.getOrFail("uid")
             val request = call.receive<UpdateUserRoleRequest>()
-
             val operatorUid = call.firebasePrincipal.uid
 
-            // 管理者が自分を一般・bot にして管理者がいなくなるのを防ぐ
-            if (uid == operatorUid) {
-                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "自分自身の種類は変更できません"))
+            val target = firebaseAuthRepository.findUser(uid)
+            if (target == null) {
+                call.respond(HttpStatusCode.NotFound, mapOf("error" to "User not found"))
+                return@put
+            }
+            val rejection = roleChangeRejection(currentRole = target.role, requestedRole = request.role)
+            if (rejection != null) {
+                logger.warn("User role change rejected: target={} role={} by={}", uid, request.role, operatorUid)
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to rejection))
                 return@put
             }
 
