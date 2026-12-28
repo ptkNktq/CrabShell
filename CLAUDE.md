@@ -112,7 +112,9 @@ build-logic/         → Gradle included build (Convention Plugin)
 shared/              → Kotlin Multiplatform library
                        Contains serializable data models (DashboardItem, User, Status)
                        User.role（UserRole: ADMIN / GENERAL / BOT）は custom claims の admin / bot から決める（server/auth/UserRoleClaims.kt）。
-                         bot は API 経由の自動化用で、画面はダッシュボードだけ（Screen.isAccessible）、画面のユーザー一覧（支払いのユーザー切り替え・支払い分担）には出さない
+                         bot は API 経由の自動化用で、画面はダッシュボードだけ（Screen.isAccessible）、画面のユーザー一覧（支払いのユーザー切り替え・支払い分担）には出さない。
+                         ログイン後のパスキーの案内も出さない（shouldShowPasskeySetup）
+                         PUT /api/users/{uid}/role は一般 / bot の切り替えだけ。管理者の付与・解除は Web 侵入時の権限奪取を避けるため API では拒否し（roleChangeRejection）、README のスクリプトでだけ行う
 
 server/              → Ktor server (Netty, JVM)
                        Depends on :shared
@@ -229,7 +231,7 @@ The `server/build.gradle.kts` has a `copyWasmFrontend` task that copies the fron
 - Core theme (commonMain): `core/ui/src/commonMain/kotlin/core/ui/theme/` (Color.kt, Theme.kt, Typography.kt)
 - Core UI (commonMain): `core/ui/src/commonMain/kotlin/core/ui/` (util/DateUtils.kt, components/CalendarView.kt)
 - Core previewscreenshot: `core/previewscreenshot/src/main/kotlin/core/previewscreenshot/PreviewScreenshotRecorder.kt`
-- Feature auth (commonMain): `feature/auth/src/commonMain/kotlin/feature/auth/` (LoginViewModel, LoginScreen, LoginContent, PasskeySetupContent, ScopedViewModelStoreOwner, AuthStateScopeKey, SignInWithHistoryService, McpConnectViewModel, McpConnectContent)
+- Feature auth (commonMain): `feature/auth/src/commonMain/kotlin/feature/auth/` (LoginViewModel, LoginScreen, LoginContent, PasskeySetupContent, ScopedViewModelStoreOwner, AuthStateScopeKey, PasskeySetupPolicy, SignInWithHistoryService, McpConnectViewModel, McpConnectContent)
 - Feature auth (wasmJsMain): `feature/auth/src/wasmJsMain/kotlin/feature/auth/` (AuthenticatedApp, PasskeySetupViewModel, PasskeySetupScreen, McpConnectScreen)
 - Feature settings (commonMain): `feature/settings/src/commonMain/kotlin/feature/settings/` (全ファイル。Screen/Content 分離済み。ペット設定も PetSettingsViewModel / PetSettingsCard として同居)
 - Feature dashboard (commonMain): `feature/dashboard/src/commonMain/kotlin/feature/dashboard/` (DashboardContent)
