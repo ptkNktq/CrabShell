@@ -9,6 +9,8 @@ import core.previewscreenshot.PreviewScreenshotRecorder
 import core.previewscreenshot.standardSizePatterns
 import core.ui.theme.AppTheme
 import model.PasskeyCredentialInfo
+import model.User
+import model.UserRole
 import kotlin.test.Test
 
 /**
@@ -66,8 +68,24 @@ class PreviewScreenshotGeneratorTest {
                 )
             SettingsCategory.UserManagement ->
                 UserManagementContent(
-                    state = UserNameUiState(isLoading = false),
-                    onUpdateDisplayName = { _, _ -> },
+                    state =
+                        UserManagementUiState(
+                            users =
+                                listOf(
+                                    User(
+                                        uid = "admin-uid",
+                                        email = "admin@example.com",
+                                        displayName = "管理者",
+                                        isAdmin = true,
+                                        role = UserRole.ADMIN,
+                                    ),
+                                    User(uid = "general-uid", email = "user@example.com", displayName = "一般ユーザー"),
+                                    User(uid = "bot-uid", email = "bot@example.com", displayName = "自動化", role = UserRole.BOT),
+                                ),
+                            isLoading = false,
+                        ),
+                    onSaveDisplayNames = {},
+                    onUpdateRole = { _, _ -> },
                     modifier = modifier,
                 )
             SettingsCategory.Pet ->

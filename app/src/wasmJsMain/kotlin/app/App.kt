@@ -40,6 +40,7 @@ fun App() {
     val authStateHolder = koinInject<AuthStateHolder>()
     val onSignOut: () -> Unit = { scope.launch { authRepository.signOut() } }
     val isAdmin = authStateHolder.isAdmin
+    val isBot = authStateHolder.isBot
 
     val onNavigate: (Screen) -> Unit = { Navigator.navigateTo(it) }
 
@@ -65,6 +66,7 @@ fun App() {
                                     onNavigate = onNavigate,
                                     onSignOut = onSignOut,
                                     isAdmin = isAdmin,
+                                    isBot = isBot,
                                 )
 
                             WindowSizeClass.Medium ->
@@ -73,6 +75,7 @@ fun App() {
                                     onNavigate = onNavigate,
                                     onSignOut = onSignOut,
                                     isAdmin = isAdmin,
+                                    isBot = isBot,
                                 )
 
                             WindowSizeClass.Expanded ->
@@ -81,6 +84,7 @@ fun App() {
                                     onNavigate = onNavigate,
                                     onSignOut = onSignOut,
                                     isAdmin = isAdmin,
+                                    isBot = isBot,
                                 )
                         }
                     }
@@ -94,9 +98,10 @@ fun App() {
 private fun ScreenContent(
     currentScreen: Screen,
     isAdmin: Boolean,
+    isBot: Boolean,
 ) {
-    // 管理者専用画面に非管理者がアクセスした場合はダッシュボードにリダイレクト
-    if (currentScreen.adminOnly && !isAdmin) {
+    // 使えない画面（非管理者の管理者専用画面、bot のダッシュボード以外）はダッシュボードにリダイレクト
+    if (!currentScreen.isAccessible(isAdmin, isBot)) {
         Navigator.navigateTo(Screen.Dashboard)
         return
     }
@@ -122,6 +127,7 @@ private fun ExpandedLayout(
     onNavigate: (Screen) -> Unit,
     onSignOut: () -> Unit,
     isAdmin: Boolean,
+    isBot: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
         Sidebar(
@@ -130,8 +136,9 @@ private fun ExpandedLayout(
             onSignOut = onSignOut,
             version = BuildConfig.VERSION,
             isAdmin = isAdmin,
+            isBot = isBot,
         )
-        ScreenContent(currentScreen, isAdmin)
+        ScreenContent(currentScreen, isAdmin, isBot)
     }
 }
 
@@ -141,6 +148,7 @@ private fun MediumLayout(
     onNavigate: (Screen) -> Unit,
     onSignOut: () -> Unit,
     isAdmin: Boolean,
+    isBot: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxSize()) {
         Sidebar(
@@ -149,9 +157,10 @@ private fun MediumLayout(
             onSignOut = onSignOut,
             version = BuildConfig.VERSION,
             isAdmin = isAdmin,
+            isBot = isBot,
             expandable = false,
         )
-        ScreenContent(currentScreen, isAdmin)
+        ScreenContent(currentScreen, isAdmin, isBot)
     }
 }
 
@@ -162,6 +171,7 @@ private fun CompactLayout(
     onNavigate: (Screen) -> Unit,
     onSignOut: () -> Unit,
     isAdmin: Boolean,
+    isBot: Boolean,
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -178,6 +188,7 @@ private fun CompactLayout(
                 onSignOut = onSignOut,
                 version = BuildConfig.VERSION,
                 isAdmin = isAdmin,
+                isBot = isBot,
             )
         },
     ) {
@@ -194,7 +205,7 @@ private fun CompactLayout(
             },
         ) { innerPadding ->
             Surface(modifier = Modifier.padding(innerPadding)) {
-                ScreenContent(currentScreen, isAdmin)
+                ScreenContent(currentScreen, isAdmin, isBot)
             }
         }
     }

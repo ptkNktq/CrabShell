@@ -11,7 +11,7 @@ import feature.settings.PasswordChangeViewModel
 import feature.settings.PaymentWebhookViewModel
 import feature.settings.PetSettingsViewModel
 import feature.settings.QuestWebhookViewModel
-import feature.settings.UserNameViewModel
+import feature.settings.UserManagementViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -24,7 +24,7 @@ val settingsModule =
         // 管理者専用カテゴリ。SettingsContent が isAdmin フィルタを通じてアクセスを制限するため、
         // 非管理者が各 Screen の koinViewModel() に到達することはない。
         // factory ではなく viewModel で登録することで ViewModel.viewModelScope を正しく管理する。
-        viewModel { UserNameViewModel(get()) }
+        viewModel { UserManagementViewModel(get()) }
         viewModel { GarbageScheduleViewModel(get()) }
         viewModel { QuestWebhookViewModel(get()) }
         viewModel { MoneyWebhookViewModel(get()) }

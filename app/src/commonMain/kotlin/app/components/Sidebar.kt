@@ -29,6 +29,7 @@ fun Sidebar(
     onSignOut: () -> Unit,
     version: String,
     isAdmin: Boolean = false,
+    isBot: Boolean = false,
     expandable: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -62,6 +63,7 @@ fun Sidebar(
                 onSignOut = onSignOut,
                 version = version,
                 isAdmin = isAdmin,
+                isBot = isBot,
                 expanded = sidebarWidth >= 240.dp,
             )
         }

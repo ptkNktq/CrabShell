@@ -88,7 +88,8 @@ class PaymentViewModel(
             val users =
                 if (uiState.isAdmin) {
                     try {
-                        userRepository.getUsers()
+                        // bot は API 経由の自動化用のため、ユーザー切り替えには出さない
+                        userRepository.getUsers().filterNot { it.isBot }
                     } catch (_: Exception) {
                         emptyList()
                     }

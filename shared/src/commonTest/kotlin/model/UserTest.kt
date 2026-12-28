@@ -10,7 +10,7 @@ class UserTest {
 
     @Test
     fun userRoundTrip() {
-        val user = User(uid = "u1", email = "a@b.com", displayName = "Alice", isAdmin = true)
+        val user = User(uid = "u1", email = "a@b.com", displayName = "Alice", isAdmin = true, role = UserRole.ADMIN)
         val encoded = json.encodeToString(User.serializer(), user)
         val decoded = json.decodeFromString(User.serializer(), encoded)
         assertEquals(user, decoded)
@@ -22,6 +22,23 @@ class UserTest {
         val decoded = json.decodeFromString(User.serializer(), jsonStr)
         assertNull(decoded.displayName)
         assertEquals(false, decoded.isAdmin)
+        assertEquals(UserRole.GENERAL, decoded.role)
+    }
+
+    @Test
+    fun updateUserRoleRequestRoundTrip() {
+        val req = UpdateUserRoleRequest(role = UserRole.BOT)
+        val encoded = json.encodeToString(UpdateUserRoleRequest.serializer(), req)
+        assertEquals("""{"role":"BOT"}""", encoded)
+        assertEquals(req, json.decodeFromString(UpdateUserRoleRequest.serializer(), encoded))
+    }
+
+    @Test
+    fun userRoleFromClaims() {
+        assertEquals(UserRole.ADMIN, userRoleFromClaims(admin = true, bot = false))
+        assertEquals(UserRole.ADMIN, userRoleFromClaims(admin = true, bot = true))
+        assertEquals(UserRole.BOT, userRoleFromClaims(admin = false, bot = true))
+        assertEquals(UserRole.GENERAL, userRoleFromClaims(admin = false, bot = false))
     }
 
     @Test

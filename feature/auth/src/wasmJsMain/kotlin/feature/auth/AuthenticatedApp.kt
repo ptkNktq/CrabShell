@@ -31,7 +31,7 @@ fun AuthenticatedApp(authenticatedContent: @Composable () -> Unit) {
     val authRepository = koinInject<AuthRepository>()
     val tabResumedEvent = koinInject<TabResumedEvent>()
 
-    // バックグラウンド復帰時に Custom Claims（isAdmin）を取り込み → 完了後に各画面へ通知
+    // バックグラウンド復帰時に Custom Claims（isAdmin・bot）を取り込み → 完了後に各画面へ通知
     // （ID トークン自体は各 API リクエスト時に取得・必要に応じて更新されるため、ここでの更新は不要）
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) {
@@ -85,16 +85,20 @@ internal fun AuthenticatedAppContent(
                 LoginScreen()
             }
             is AuthState.Authenticated -> {
-                var passkeySetupDone by remember {
+                // 初回の判定時の値を使う（案内を出している間に変わっても、案内を閉じるまでは出し続ける）
+                var showPasskeySetup by remember {
                     mutableStateOf(
-                        signedInViaPasskey ||
-                            window.localStorage.getItem("passkey_registered") == "true",
+                        shouldShowPasskeySetup(
+                            user = authState.user,
+                            signedInViaPasskey = signedInViaPasskey,
+                            passkeyRegistered = window.localStorage.getItem("passkey_registered") == "true",
+                        ),
                     )
                 }
-                if (passkeySetupDone) {
-                    authenticatedContent()
+                if (showPasskeySetup) {
+                    PasskeySetupScreen(onSetupComplete = { showPasskeySetup = false })
                 } else {
-                    PasskeySetupScreen(onSetupComplete = { passkeySetupDone = true })
+                    authenticatedContent()
                 }
             }
         }

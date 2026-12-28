@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseToken
 import com.google.firebase.auth.UserRecord
 import model.User
+import model.UserRole
 import org.slf4j.LoggerFactory
 
 /** Firebase Admin SDK による [FirebaseAuthRepository] の実装 */
@@ -41,6 +42,13 @@ class FirebaseAdminAuthRepository(
             null
         }
 
+    override fun findUser(uid: String): User? =
+        try {
+            firebaseAuth.getUser(uid).toUser()
+        } catch (e: FirebaseAuthException) {
+            if (e.authErrorCode == AuthErrorCode.USER_NOT_FOUND) null else throw e
+        }
+
     // ページ送りは SDK の iterateAll() に任せる
     override fun listUsers(): List<User> = firebaseAuth.listUsers(null).iterateAll().map { it.toUser() }
 
@@ -48,6 +56,15 @@ class FirebaseAdminAuthRepository(
         uid: String,
         displayName: String,
     ): User = firebaseAuth.updateUser(UserRecord.UpdateRequest(uid).setDisplayName(displayName)).toUser()
+
+    override fun updateRole(
+        uid: String,
+        role: UserRole,
+    ): User {
+        val current = firebaseAuth.getUser(uid).customClaims
+        firebaseAuth.setCustomUserClaims(uid, claimsWithRole(current, role))
+        return firebaseAuth.getUser(uid).toUser()
+    }
 
     override fun createCustomToken(uid: String): String? =
         try {
@@ -62,6 +79,7 @@ class FirebaseAdminAuthRepository(
             uid = uid,
             email = email ?: "",
             displayName = displayName,
-            isAdmin = customClaims["admin"] == true,
+            isAdmin = customClaims[ADMIN_CLAIM] == true,
+            role = userRoleOf(customClaims),
         )
 }

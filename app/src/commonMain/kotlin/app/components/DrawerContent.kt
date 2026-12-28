@@ -20,6 +20,7 @@ fun DrawerContent(
     onSignOut: () -> Unit,
     version: String,
     isAdmin: Boolean = false,
+    isBot: Boolean = false,
 ) {
     Surface(
         modifier = Modifier.fillMaxHeight().width(280.dp),
@@ -35,6 +36,7 @@ fun DrawerContent(
                 onSignOut = onSignOut,
                 version = version,
                 isAdmin = isAdmin,
+                isBot = isBot,
             )
         }
     }

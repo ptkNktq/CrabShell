@@ -374,6 +374,8 @@ private fun MoneyItemForm(
 ) {
     // formKey をキーに含めて、clearForm 時に確実にリセットする
     val key = item ?: formKey
+    // bot は API 経由の自動化用のため、支払い分担の入力欄には出さない
+    val shareUsers = remember(users) { users.filterNot { it.isBot } }
     var name by remember(key) { mutableStateOf(item?.name ?: "") }
     var amountText by remember(key) { mutableStateOf(item?.amount?.toString() ?: "") }
     var note by remember(key) { mutableStateOf(item?.note ?: "") }
@@ -382,7 +384,7 @@ private fun MoneyItemForm(
     var showCalendar by remember(key) { mutableStateOf(false) }
     var shareAmounts by remember(key) {
         mutableStateOf(
-            users.associate { user ->
+            shareUsers.associate { user ->
                 user.uid to (
                     item
                         ?.shares
@@ -518,13 +520,13 @@ private fun MoneyItemForm(
                 }
             }
 
-            if (users.isNotEmpty()) {
+            if (shareUsers.isNotEmpty()) {
                 Text(
                     text = "支払い分担",
                     style = MaterialTheme.typography.titleSmall,
                 )
 
-                for (user in users) {
+                for (user in shareUsers) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

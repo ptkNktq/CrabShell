@@ -11,6 +11,7 @@ import model.MoneyItem
 import model.MonthlyMoney
 import model.Share
 import model.User
+import model.UserRole
 import kotlin.test.Test
 
 /**
@@ -29,6 +30,8 @@ class PreviewScreenshotGeneratorTest {
             listOf(
                 User(uid = "user1", email = "user1@example.com", displayName = "たろう"),
                 User(uid = "user2", email = "user2@example.com", displayName = "はなこ"),
+                // bot は支払い分担の入力欄に出ない
+                User(uid = "bot1", email = "bot1@example.com", displayName = "自動化", role = UserRole.BOT),
             )
         val monthlyMoney =
             MonthlyMoney(

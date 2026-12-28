@@ -2,6 +2,8 @@ package feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -22,14 +25,16 @@ import androidx.compose.ui.unit.dp
 import core.ui.components.AppButton
 import core.ui.components.LoadableCardContent
 import model.User
+import model.UserRole
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun UserManagementScreen(modifier: Modifier = Modifier) {
-    val vm: UserNameViewModel = koinViewModel()
+    val vm: UserManagementViewModel = koinViewModel()
     UserManagementContent(
         state = vm.uiState,
-        onUpdateDisplayName = vm::onUpdateDisplayName,
+        onSaveDisplayNames = vm::onSaveDisplayNames,
+        onUpdateRole = vm::onUpdateRole,
         onRetry = vm::loadUsers,
         modifier = modifier,
     )
@@ -37,37 +42,47 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun UserManagementContent(
-    state: UserNameUiState,
-    onUpdateDisplayName: (String, String) -> Unit,
+    state: UserManagementUiState,
+    onSaveDisplayNames: (Map<String, String>) -> Unit,
+    onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    UserNameManagementCard(
+    UserManagementCard(
         isLoading = state.isLoading,
         loadError = state.loadError,
         loadErrorMessage = state.loadErrorMessage,
         users = state.users,
         usersSaving = state.isSaving,
         usersMessage = state.message,
-        onUpdateDisplayName = onUpdateDisplayName,
+        roleSavingUid = state.roleSavingUid,
+        roleMessage = state.roleMessage,
+        onSaveDisplayNames = onSaveDisplayNames,
+        onUpdateRole = onUpdateRole,
         onRetry = onRetry,
         modifier = modifier,
     )
 }
 
 @Composable
-private fun UserNameManagementCard(
+private fun UserManagementCard(
     isLoading: Boolean = false,
     loadError: Boolean = false,
     loadErrorMessage: String? = null,
     users: List<User>,
     usersSaving: Boolean,
     usersMessage: String?,
-    onUpdateDisplayName: (String, String) -> Unit,
+    roleSavingUid: String?,
+    roleMessage: String?,
+    onSaveDisplayNames: (Map<String, String>) -> Unit,
+    onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var editedNames by remember(users) {
+    // 表示名と種類の保存を同時に走らせない（どちらも User 全体を返すため、遅れて届いた方が他方の変更を上書きしうる）
+    val anySaving = usersSaving || roleSavingUid != null
+    // 表示名が変わったときだけ作り直す。種類の変更で users が置き換わっても、保存前の入力を消さない
+    var editedNames by remember(users.map { it.uid to it.displayName }) {
         mutableStateOf(users.associate { it.uid to (it.displayName ?: "") })
     }
 
@@ -86,16 +101,27 @@ private fun UserNameManagementCard(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 for (user in users) {
-                    OutlinedTextField(
-                        value = editedNames[user.uid] ?: "",
-                        onValueChange = { value ->
-                            editedNames = editedNames.toMutableMap().apply { put(user.uid, value) }
-                        },
-                        label = { Text(user.uid) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        enabled = !usersSaving,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedTextField(
+                            value = editedNames[user.uid] ?: "",
+                            onValueChange = { value ->
+                                editedNames = editedNames.toMutableMap().apply { put(user.uid, value) }
+                            },
+                            label = { Text(user.uid) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            enabled = !anySaving,
+                        )
+                        UserRoleSelector(
+                            role = user.role,
+                            enabled = !anySaving,
+                            onSelect = { role -> onUpdateRole(user.uid, role) },
+                        )
+                    }
+                }
+
+                if (roleMessage != null) {
+                    Text(text = roleMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
 
                 if (usersMessage != null) {
@@ -104,14 +130,16 @@ private fun UserNameManagementCard(
 
                 AppButton(
                     onClick = {
-                        for (user in users) {
-                            val newName = editedNames[user.uid] ?: ""
-                            val oldName = user.displayName ?: ""
-                            if (newName != oldName) onUpdateDisplayName(user.uid, newName)
-                        }
+                        val changes =
+                            users
+                                .mapNotNull { user ->
+                                    val newName = editedNames[user.uid] ?: ""
+                                    if (newName != (user.displayName ?: "")) user.uid to newName else null
+                                }.toMap()
+                        onSaveDisplayNames(changes)
                     },
                     modifier = Modifier.height(48.dp),
-                    enabled = !usersSaving,
+                    enabled = !anySaving,
                 ) {
                     if (usersSaving) {
                         CircularProgressIndicator(
@@ -124,6 +152,43 @@ private fun UserNameManagementCard(
                     }
                 }
             }
+        }
+    }
+}
+
+private val UserRole.label: String
+    get() =
+        when (this) {
+            UserRole.ADMIN -> "管理者"
+            UserRole.GENERAL -> "一般"
+            UserRole.BOT -> "bot"
+        }
+
+/**
+ * 種類のチップに出す選択肢。管理者は画面から付与・解除できないため、管理者の行には「管理者」だけを
+ * （押せない状態で）出し、それ以外の行には「一般 / bot」だけを出す。
+ */
+internal fun roleChipOptions(role: UserRole): List<UserRole> =
+    if (role == UserRole.ADMIN) listOf(UserRole.ADMIN) else listOf(UserRole.GENERAL, UserRole.BOT)
+
+/** ユーザーの種類の切り替え。押した時点で保存する。管理者の行は変更できない */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UserRoleSelector(
+    role: UserRole,
+    enabled: Boolean,
+    onSelect: (UserRole) -> Unit,
+) {
+    val isAdmin = role == UserRole.ADMIN
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (option in roleChipOptions(role)) {
+            val selected = option == role
+            FilterChip(
+                selected = selected,
+                onClick = { if (!selected) onSelect(option) },
+                label = { Text(option.label) },
+                enabled = enabled && !isAdmin,
+            )
         }
     }
 }
