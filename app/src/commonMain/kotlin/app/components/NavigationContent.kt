@@ -39,9 +39,13 @@ fun ColumnScope.NavigationContent(
     onSignOut: () -> Unit,
     version: String,
     isAdmin: Boolean,
+    isBot: Boolean = false,
     expanded: Boolean = true,
 ) {
     for (section in navigationSections) {
+        val visibleItems = section.items.filter { it.screen.isAccessible(isAdmin, isBot) }
+        // 使える画面が 1 つもない区分は見出しごと出さない
+        if (visibleItems.isEmpty()) continue
         if (section.label != null) {
             Spacer(modifier = Modifier.height(8.dp))
             if (expanded) {
@@ -60,8 +64,7 @@ fun ColumnScope.NavigationContent(
             }
         }
 
-        for (item in section.items) {
-            if (item.screen.adminOnly && !isAdmin) continue
+        for (item in visibleItems) {
             NavigationItemRow(
                 icon = item.icon,
                 label = item.label,
@@ -75,7 +78,7 @@ fun ColumnScope.NavigationContent(
 
     Spacer(modifier = Modifier.weight(1f))
 
-    for (item in bottomNavigationItems) {
+    for (item in bottomNavigationItems.filter { it.screen.isAccessible(isAdmin, isBot) }) {
         NavigationItemRow(
             icon = item.icon,
             label = item.label,

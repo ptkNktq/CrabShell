@@ -80,5 +80,18 @@ class PreviewScreenshotGeneratorTest {
                 )
             }
         }
+
+        // bot はダッシュボードとログアウトだけ
+        recorder.save("drawercontent_bot.png", width = 280, height = 700) {
+            AppTheme {
+                DrawerContent(
+                    currentScreen = Screen.Dashboard,
+                    onNavigate = {},
+                    onSignOut = {},
+                    version = "abc1234",
+                    isBot = true,
+                )
+            }
+        }
     }
 }
