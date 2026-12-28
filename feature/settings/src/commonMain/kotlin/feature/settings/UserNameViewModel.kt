@@ -83,6 +83,8 @@ class UserNameViewModel(
         uid: String,
         role: UserRole,
     ) {
+        // 管理者の付与は画面からはできない（サーバーでも拒否する）
+        if (role == UserRole.ADMIN) return
         if (uiState.roleSavingUid != null || uiState.isSaving) return
         uiState = uiState.copy(roleSavingUid = uid, roleMessage = null)
         viewModelScope.launch {

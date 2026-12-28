@@ -84,7 +84,6 @@ class PreviewScreenshotGeneratorTest {
                                 ),
                             isLoading = false,
                         ),
-                    currentUid = "admin-uid",
                     onSaveDisplayNames = {},
                     onUpdateRole = { _, _ -> },
                     modifier = modifier,

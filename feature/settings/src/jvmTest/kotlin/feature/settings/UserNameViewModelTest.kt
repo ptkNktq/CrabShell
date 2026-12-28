@@ -162,9 +162,9 @@ class UserNameViewModelTest {
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            coEvery { userRepository.updateRole("u2", UserRole.ADMIN) } throws RuntimeException("role error")
+            coEvery { userRepository.updateRole("u2", UserRole.BOT) } throws RuntimeException("role error")
 
-            viewModel.onUpdateRole("u2", UserRole.ADMIN)
+            viewModel.onUpdateRole("u2", UserRole.BOT)
             advanceUntilIdle()
 
             assertNull(viewModel.uiState.roleSavingUid)
@@ -181,7 +181,7 @@ class UserNameViewModelTest {
             coEvery { userRepository.updateRole(any(), any()) } returns testUsers[1].copy(role = UserRole.BOT)
 
             viewModel.onUpdateRole("u2", UserRole.BOT)
-            viewModel.onUpdateRole("u1", UserRole.ADMIN)
+            viewModel.onUpdateRole("u1", UserRole.BOT)
             advanceUntilIdle()
 
             coVerify(exactly = 1) { userRepository.updateRole(any(), any()) }
@@ -205,7 +205,7 @@ class UserNameViewModelTest {
 
             // 表示名の保存中は種類の保存を受け付けない
             viewModel.onSaveDisplayNames(mapOf("u1" to "New"))
-            viewModel.onUpdateRole("u1", UserRole.ADMIN)
+            viewModel.onUpdateRole("u1", UserRole.BOT)
             advanceUntilIdle()
             coVerify(exactly = 0) { userRepository.updateRole("u1", any()) }
         }
@@ -283,5 +283,18 @@ class UserNameViewModelTest {
                     .first { it.uid == "u2" }
                     .displayName,
             )
+        }
+
+    @Test
+    fun `update role to admin is ignored`() =
+        runTest {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.onUpdateRole("u2", UserRole.ADMIN)
+            advanceUntilIdle()
+
+            assertNull(viewModel.uiState.roleSavingUid)
+            coVerify(exactly = 0) { userRepository.updateRole(any(), any()) }
         }
 }

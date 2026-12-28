@@ -22,21 +22,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import core.auth.AuthStateHolder
 import core.ui.components.AppButton
 import core.ui.components.LoadableCardContent
 import model.User
 import model.UserRole
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun UserManagementScreen(modifier: Modifier = Modifier) {
     val vm: UserNameViewModel = koinViewModel()
-    val authStateHolder = koinInject<AuthStateHolder>()
     UserManagementContent(
         state = vm.uiState,
-        currentUid = authStateHolder.currentUser?.uid,
         onSaveDisplayNames = vm::onSaveDisplayNames,
         onUpdateRole = vm::onUpdateRole,
         onRetry = vm::loadUsers,
@@ -47,7 +43,6 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
 @Composable
 internal fun UserManagementContent(
     state: UserNameUiState,
-    currentUid: String?,
     onSaveDisplayNames: (Map<String, String>) -> Unit,
     onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
@@ -60,7 +55,6 @@ internal fun UserManagementContent(
         users = state.users,
         usersSaving = state.isSaving,
         usersMessage = state.message,
-        currentUid = currentUid,
         roleSavingUid = state.roleSavingUid,
         roleMessage = state.roleMessage,
         onSaveDisplayNames = onSaveDisplayNames,
@@ -78,7 +72,6 @@ private fun UserNameManagementCard(
     users: List<User>,
     usersSaving: Boolean,
     usersMessage: String?,
-    currentUid: String?,
     roleSavingUid: String?,
     roleMessage: String?,
     onSaveDisplayNames: (Map<String, String>) -> Unit,
@@ -121,7 +114,6 @@ private fun UserNameManagementCard(
                         )
                         UserRoleSelector(
                             role = user.role,
-                            isSelf = user.uid == currentUid,
                             enabled = !anySaving,
                             onSelect = { role -> onUpdateRole(user.uid, role) },
                         )
@@ -172,32 +164,30 @@ private val UserRole.label: String
             UserRole.BOT -> "bot"
         }
 
-/** ユーザーの種類の切り替え。押した時点で保存する。自分自身の種類は変更できない */
+/**
+ * 種類のチップに出す選択肢。管理者は画面から付与・解除できないため、管理者の行には「管理者」だけを
+ * （押せない状態で）出し、それ以外の行には「一般 / bot」だけを出す。
+ */
+internal fun roleChipOptions(role: UserRole): List<UserRole> =
+    if (role == UserRole.ADMIN) listOf(UserRole.ADMIN) else listOf(UserRole.GENERAL, UserRole.BOT)
+
+/** ユーザーの種類の切り替え。押した時点で保存する。管理者の行は変更できない */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UserRoleSelector(
     role: UserRole,
-    isSelf: Boolean,
     enabled: Boolean,
     onSelect: (UserRole) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in UserRole.entries) {
-                val selected = option == role
-                FilterChip(
-                    selected = selected,
-                    onClick = { if (!selected) onSelect(option) },
-                    label = { Text(option.label) },
-                    enabled = enabled && !isSelf,
-                )
-            }
-        }
-        if (isSelf) {
-            Text(
-                text = "自分自身の種類は変更できません",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val isAdmin = role == UserRole.ADMIN
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (option in roleChipOptions(role)) {
+            val selected = option == role
+            FilterChip(
+                selected = selected,
+                onClick = { if (!selected) onSelect(option) },
+                label = { Text(option.label) },
+                enabled = enabled && !isAdmin,
             )
         }
     }
