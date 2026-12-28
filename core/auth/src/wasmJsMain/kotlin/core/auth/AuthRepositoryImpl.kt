@@ -3,6 +3,7 @@ package core.auth
 import core.common.AppLogger
 import kotlinx.coroutines.await
 import model.User
+import model.userRoleFromClaims
 
 private const val TAG = "Auth"
 
@@ -17,17 +18,19 @@ class AuthRepositoryImpl(
         onAuthStateChanged(
             auth = auth,
             onUser = { uid: JsString, email: JsString, displayName: JsString ->
-                // ユーザーがサインイン中 → Custom Claims（isAdmin）を取得して状態更新
+                // ユーザーがサインイン中 → Custom Claims（isAdmin / isBot）を取得して状態更新
                 getIdTokenResult(auth).then<Nothing?> { resultJs ->
                     val isAdmin = resultJs?.let { getIsAdminFromResult(it).toBoolean() } ?: false
+                    val isBot = resultJs?.let { getIsBotFromResult(it).toBoolean() } ?: false
                     val user =
                         User(
                             uid = uid.toString(),
                             email = email.toString(),
                             displayName = displayName.toString().ifEmpty { null },
                             isAdmin = isAdmin,
+                            role = userRoleFromClaims(admin = isAdmin, bot = isBot),
                         )
-                    AppLogger.i(TAG, "Authenticated: ${user.email} (admin=$isAdmin)")
+                    AppLogger.i(TAG, "Authenticated: ${user.email} (role=${user.role})")
                     authStateHolder.setAuthenticated(user)
                     null
                 }
@@ -108,9 +111,15 @@ class AuthRepositoryImpl(
             AppLogger.d(TAG, "Refreshing claims")
             val resultJs = forceRefreshIdToken(auth).await<JsAny?>() ?: return
             val isAdmin = getIsAdminFromResult(resultJs).toBoolean()
+            val isBot = getIsBotFromResult(resultJs).toBoolean()
             val currentState = authStateHolder.state
             if (currentState is AuthState.Authenticated) {
-                authStateHolder.setAuthenticated(currentState.user.copy(isAdmin = isAdmin))
+                authStateHolder.setAuthenticated(
+                    currentState.user.copy(
+                        isAdmin = isAdmin,
+                        role = userRoleFromClaims(admin = isAdmin, bot = isBot),
+                    ),
+                )
             }
         } catch (e: Throwable) {
             AppLogger.w(TAG, "Claims refresh failed: ${e.message}")

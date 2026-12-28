@@ -45,25 +45,27 @@ external fun getIdTokenOrError(
 @JsFun("(obj) => obj.error")
 external fun getErrorCodeFromResult(obj: JsAny): JsString?
 
-// IDトークン結果（token + custom claims）を取得 → Promise<{ token, isAdmin }> を返す
+// IDトークン結果（token + custom claims）を取得 → Promise<{ token, isAdmin, isBot }> を返す
 @JsFun(
     """(auth) => {
     if (!auth.currentUser) return Promise.resolve(null);
     return auth.currentUser.getIdTokenResult().then((result) => ({
         token: result.token,
-        isAdmin: result.claims.admin === true
+        isAdmin: result.claims.admin === true,
+        isBot: result.claims.bot === true
     }));
 }""",
 )
 external fun getIdTokenResult(auth: JsAny): Promise<JsAny?>
 
-// IDトークンを強制リフレッシュ → Promise<{ token, isAdmin }> を返す
+// IDトークンを強制リフレッシュ → Promise<{ token, isAdmin, isBot }> を返す
 @JsFun(
     """(auth) => {
     if (!auth.currentUser) return Promise.resolve(null);
     return auth.currentUser.getIdTokenResult(true).then((result) => ({
         token: result.token,
-        isAdmin: result.claims.admin === true
+        isAdmin: result.claims.admin === true,
+        isBot: result.claims.bot === true
     }));
 }""",
 )
@@ -76,6 +78,10 @@ external fun getTokenFromResult(obj: JsAny): JsString
 // IDトークン結果から isAdmin フラグを取得
 @JsFun("(obj) => obj.isAdmin")
 external fun getIsAdminFromResult(obj: JsAny): JsBoolean
+
+// IDトークン結果から isBot フラグを取得
+@JsFun("(obj) => obj.isBot")
+external fun getIsBotFromResult(obj: JsAny): JsBoolean
 
 // 認証状態の変更を監視するコールバック登録
 @JsFun(

@@ -26,7 +26,7 @@ interface AuthRepository {
     suspend fun getIdToken(forceRefresh: Boolean = false): IdTokenResult
 
     /**
-     * ID トークンを強制更新し、Custom Claims（isAdmin 等）の変更を認証状態に反映する。
+     * ID トークンを強制更新し、Custom Claims（isAdmin・bot 等）の変更を認証状態に反映する。
      * バックグラウンドタブ復帰時など、権限の変更を取り込みたいタイミングで呼び出す。
      * 失敗しても認証状態は変更しない。
      */

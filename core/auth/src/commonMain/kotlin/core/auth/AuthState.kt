@@ -25,6 +25,10 @@ class AuthStateHolder {
     val isAdmin: Boolean
         get() = currentUser?.isAdmin == true
 
+    /** bot ユーザーか。bot は画面ではダッシュボードだけを使う */
+    val isBot: Boolean
+        get() = currentUser?.isBot == true
+
     /** パスキーでログインした場合 true。パスキーセットアップ画面のスキップに使用。 */
     var signedInViaPasskey by mutableStateOf(false)
 
