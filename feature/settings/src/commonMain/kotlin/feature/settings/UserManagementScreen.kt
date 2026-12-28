@@ -37,7 +37,7 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
     UserManagementContent(
         state = vm.uiState,
         currentUid = authStateHolder.currentUser?.uid,
-        onUpdateDisplayName = vm::onUpdateDisplayName,
+        onSaveDisplayNames = vm::onSaveDisplayNames,
         onUpdateRole = vm::onUpdateRole,
         onRetry = vm::loadUsers,
         modifier = modifier,
@@ -48,7 +48,7 @@ internal fun UserManagementScreen(modifier: Modifier = Modifier) {
 internal fun UserManagementContent(
     state: UserNameUiState,
     currentUid: String?,
-    onUpdateDisplayName: (String, String) -> Unit,
+    onSaveDisplayNames: (Map<String, String>) -> Unit,
     onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -63,7 +63,7 @@ internal fun UserManagementContent(
         currentUid = currentUid,
         roleSavingUid = state.roleSavingUid,
         roleMessage = state.roleMessage,
-        onUpdateDisplayName = onUpdateDisplayName,
+        onSaveDisplayNames = onSaveDisplayNames,
         onUpdateRole = onUpdateRole,
         onRetry = onRetry,
         modifier = modifier,
@@ -81,14 +81,14 @@ private fun UserNameManagementCard(
     currentUid: String?,
     roleSavingUid: String?,
     roleMessage: String?,
-    onUpdateDisplayName: (String, String) -> Unit,
+    onSaveDisplayNames: (Map<String, String>) -> Unit,
     onUpdateRole: (String, UserRole) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    // 表示名が変わったときだけ作り直す。種類の変更で users が置き換わっても、保存前の入力を消さない
     // 表示名と種類の保存を同時に走らせない（どちらも User 全体を返すため、遅れて届いた方が他方の変更を上書きしうる）
     val anySaving = usersSaving || roleSavingUid != null
+    // 表示名が変わったときだけ作り直す。種類の変更で users が置き換わっても、保存前の入力を消さない
     var editedNames by remember(users.map { it.uid to it.displayName }) {
         mutableStateOf(users.associate { it.uid to (it.displayName ?: "") })
     }
@@ -138,11 +138,13 @@ private fun UserNameManagementCard(
 
                 AppButton(
                     onClick = {
-                        for (user in users) {
-                            val newName = editedNames[user.uid] ?: ""
-                            val oldName = user.displayName ?: ""
-                            if (newName != oldName) onUpdateDisplayName(user.uid, newName)
-                        }
+                        val changes =
+                            users
+                                .mapNotNull { user ->
+                                    val newName = editedNames[user.uid] ?: ""
+                                    if (newName != (user.displayName ?: "")) user.uid to newName else null
+                                }.toMap()
+                        onSaveDisplayNames(changes)
                     },
                     modifier = Modifier.height(48.dp),
                     enabled = !anySaving,
