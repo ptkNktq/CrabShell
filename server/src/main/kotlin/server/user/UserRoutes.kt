@@ -11,10 +11,13 @@ import model.UpdateDisplayNameRequest
 import model.UpdateUserRoleRequest
 import model.User
 import org.koin.ktor.ext.inject
+import org.slf4j.LoggerFactory
 import server.auth.FirebaseAuthRepository
 import server.auth.adminOnly
 import server.auth.authenticated
 import server.auth.firebasePrincipal
+
+private val logger = LoggerFactory.getLogger("server.user.UserRoutes")
 
 fun Route.userRoutes() {
     val firebaseAuthRepository by inject<FirebaseAuthRepository>()
@@ -71,13 +74,18 @@ fun Route.userRoutes() {
             val uid = call.parameters.getOrFail("uid")
             val request = call.receive<UpdateUserRoleRequest>()
 
+            val operatorUid = call.firebasePrincipal.uid
+
             // 管理者が自分を一般・bot にして管理者がいなくなるのを防ぐ
-            if (uid == call.firebasePrincipal.uid) {
+            if (uid == operatorUid) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "自分自身の種類は変更できません"))
                 return@put
             }
 
-            call.respond(firebaseAuthRepository.updateRole(uid, request.role))
+            val updated = firebaseAuthRepository.updateRole(uid, request.role)
+            // 権限を変える操作のため、誰が誰をどの種類にしたかを残す
+            logger.info("User role changed: target={} role={} by={}", uid, request.role, operatorUid)
+            call.respond(updated)
         }
     }
 }
