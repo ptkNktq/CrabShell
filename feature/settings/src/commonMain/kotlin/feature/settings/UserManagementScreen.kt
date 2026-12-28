@@ -48,7 +48,7 @@ internal fun UserManagementContent(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    UserNameManagementCard(
+    UserManagementCard(
         isLoading = state.isLoading,
         loadError = state.loadError,
         loadErrorMessage = state.loadErrorMessage,
@@ -65,7 +65,7 @@ internal fun UserManagementContent(
 }
 
 @Composable
-private fun UserNameManagementCard(
+private fun UserManagementCard(
     isLoading: Boolean = false,
     loadError: Boolean = false,
     loadErrorMessage: String? = null,
